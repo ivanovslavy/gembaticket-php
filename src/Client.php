@@ -13,7 +13,7 @@ namespace GembaTicket;
  */
 final class Client
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.0.1';
     private const KEY_RE = '/^gt_(pub|sec)_(live|test)_[0-9A-Za-z]{32,40}$/';
 
     private string $baseUrl;

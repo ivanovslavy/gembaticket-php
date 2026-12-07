@@ -21,7 +21,13 @@ $all    = $gt->feed();                         // every active event; $gt->feed(
 - **Caching:** answers are cached per client instance by `ETag` (`'cache' => false` turns it off).
 - **Errors:** `\GembaTicket\GembaTicketException` with `$status`, `$errorCode` and `$retryAfter`;
   `$gt->rateLimit` holds the last limit headers.
+- **Partners:** for partners whose sales are approved, events where the organizer allows partner sales carry `partnerFeePercent` (the commission in %).
 - **WordPress:** use the *GembaTicket Events* plugin (shortcode and block) instead.
 
 Docs: https://docs.gembaticket.com/catalog-api · OpenAPI: https://api.gembaticket.com/v1/openapi.json ·
 Terms: https://gembaticket.com/api-terms · License: MIT
+
+## Changelog
+
+- **1.0.1** — documents `partnerFeePercent` in event data (approved partners only).
+- **1.0.0** — first release.
