@@ -28,4 +28,14 @@ try { (new Client('gt_pub_live_' . str_repeat('x', 32)))->events(); check('11 in
 catch (GembaTicketException $e) { check('11 invalid key -> GembaTicketException invalid_key 401', $e->errorCode === 'invalid_key' && $e->status === 401); }
 try { $t->events(['status' => 'bogus']); check('12 bad parameter -> 400', false); }
 catch (GembaTicketException $e) { check('12 bad parameter -> 400 bad_request', $e->status === 400 && $e->errorCode === 'bad_request'); }
+$sec = getenv('GT_SEC_TEST_KEY');
+if ($sec) {
+    $o = (new Client($sec))->createOrder(['eventId' => 'test-0001', 'ticketTypeId' => '1', 'quantity' => 2, 'buyerEmail' => 'buyer@example.com', 'returnUrl' => 'https://mojsait.bg/thanks']);
+    check('13 direct checkout with a secret test key: a test order', ($o['test'] ?? false) === true && str_starts_with($o['orderId'], 'test-order-'));
+    try { (new Client($T))->createOrder(['eventId' => 'test-0001', 'quantity' => 1, 'buyerEmail' => 'b@example.com', 'returnUrl' => 'https://mojsait.bg/x']); check('14 public key cannot order', false); }
+    catch (GembaTicketException $e) { check('14 public key cannot order', $e->errorCode === 'secret_key_required'); }
+}
+$secret = 'whsec_test'; $body = '{"event":"order.paid"}'; $t = time();
+$h = 't=' . $t . ',v1=' . hash_hmac('sha256', $t . '.' . $body, $secret);
+check('15 verifyWebhook: valid passes, tampered fails', Client::verifyWebhook($body, $h, $secret) && !Client::verifyWebhook($body . ' ', $h, $secret));
 echo "\n######## PHP-SDK: PASS=$P FAIL=$F ########\n"; exit($F ? 1 : 0);

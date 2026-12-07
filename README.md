@@ -22,6 +22,7 @@ $all    = $gt->feed();                         // every active event; $gt->feed(
 - **Errors:** `\GembaTicket\GembaTicketException` with `$status`, `$errorCode` and `$retryAfter`;
   `$gt->rateLimit` holds the last limit headers.
 - **Partners:** for partners whose sales are approved, events where the organizer allows partner sales carry `partnerFeePercent` (the commission in %).
+- **Partners (secret key, server only):** `$gt->createOrder(['eventId' => …, 'ticketTypeId' => …, 'quantity' => 2, 'buyerEmail' => …, 'returnUrl' => 'https://your-site/thanks'])` → `['orderId', 'paymentUrl', …]`; `$gt->order($id)`; `$gt->statements()`; `Client::verifyWebhook($rawBody, $_SERVER['HTTP_X_GEMBATICKET_SIGNATURE'], 'whsec_…')`.
 - **WordPress:** use the *GembaTicket Events* plugin (shortcode and block) instead.
 
 Docs: https://docs.gembaticket.com/catalog-api · OpenAPI: https://api.gembaticket.com/v1/openapi.json ·
@@ -29,5 +30,6 @@ Terms: https://gembaticket.com/api-terms · License: MIT
 
 ## Changelog
 
+- **1.1.0** — direct checkout (`createOrder`, `order`), `statements()`, `verifyWebhook()`.
 - **1.0.1** — documents `partnerFeePercent` in event data (approved partners only).
 - **1.0.0** — first release.

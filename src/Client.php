@@ -13,7 +13,7 @@ namespace GembaTicket;
  */
 final class Client
 {
-    public const VERSION = '1.0.1';
+    public const VERSION = '1.1.0';
     private const KEY_RE = '/^gt_(pub|sec)_(live|test)_[0-9A-Za-z]{32,40}$/';
 
     private string $baseUrl;
@@ -69,6 +69,40 @@ final class Client
         } while ($cursor);
     }
 
+    /** Direct checkout (SECRET key, from your server only): returns the order with its paymentUrl. */
+    public function createOrder(array $order): array
+    {
+        return $this->request('/partner/orders', [], false, 'POST', $order)['data'];
+    }
+
+    /** An order of yours, or null. (SECRET key) */
+    public function order(string $orderId): ?array
+    {
+        try {
+            return $this->get('/partner/orders/' . rawurlencode($orderId), [])['data'];
+        } catch (GembaTicketException $e) {
+            if ($e->status === 404) {
+                return null;
+            }
+            throw $e;
+        }
+    }
+
+    /** Your partner statements. (SECRET key) */
+    public function statements(): array
+    {
+        return $this->get('/partner/statements', [])['data'];
+    }
+
+    /** Verify a GembaTicket webhook: the raw body, the X-GembaTicket-Signature header and your whsec_… secret. */
+    public static function verifyWebhook(string $rawBody, string $signatureHeader, string $secret, int $toleranceSeconds = 300): bool
+    {
+        if (!preg_match('/^t=(\d+),v1=([0-9a-f]{64})$/', $signatureHeader, $m) || abs(time() - (int) $m[1]) > $toleranceSeconds) {
+            return false;
+        }
+        return hash_equals(hash_hmac('sha256', $m[1] . '.' . $rawBody, $secret), $m[2]);
+    }
+
     public function categories(array $params = []): array { return $this->get('/categories', $params)['data']; }
     public function countries(array $params = []): array { return $this->get('/countries', $params)['data']; }
     public function cities(string $country, array $params = []): array { return $this->get('/cities', ['country' => $country] + $params)['data']; }
@@ -94,7 +128,7 @@ final class Client
         return $this->request($path, $params, false);
     }
 
-    private function request(string $path, array $params, bool $raw): array|string
+    private function request(string $path, array $params, bool $raw, string $method = 'GET', ?array $body = null): array|string
     {
         if ($this->lang !== null && !isset($params['lang'])) {
             $params['lang'] = $this->lang;
@@ -102,7 +136,10 @@ final class Client
         $params = array_filter($params, static fn ($v) => $v !== null && $v !== '');
         $url = $this->baseUrl . $path . ($params ? '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986) : '');
         $headers = ['Authorization: Bearer ' . $this->key, 'Accept: ' . ($raw ? 'application/x-ndjson' : 'application/json'), 'User-Agent: gembaticket-sdk-php/' . self::VERSION];
-        $cached = (!$raw && $this->cache) ? ($this->etags[$url] ?? null) : null;
+        $cached = (!$raw && $this->cache && $method === 'GET') ? ($this->etags[$url] ?? null) : null;
+        if ($body !== null) {
+            $headers[] = 'Content-Type: application/json';
+        }
         if ($cached) {
             $headers[] = 'If-None-Match: ' . $cached['etag'];
         }
@@ -111,6 +148,8 @@ final class Client
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $headers, CURLOPT_TIMEOUT => $this->timeout,
             CURLOPT_CONNECTTIMEOUT => min(10, $this->timeout), CURLOPT_ENCODING => '', CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP,
+            CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_POSTFIELDS => $body !== null ? json_encode($body, JSON_THROW_ON_ERROR) : null,
             CURLOPT_HEADERFUNCTION => static function ($c, string $h) use (&$respHeaders): int {
                 $p = strpos($h, ':');
                 if ($p !== false) { $respHeaders[strtolower(trim(substr($h, 0, $p)))] = trim(substr($h, $p + 1)); }
@@ -138,7 +177,7 @@ final class Client
             return (string) $body;
         }
         $data = json_decode((string) $body, true, 512, JSON_THROW_ON_ERROR);
-        if ($this->cache && isset($respHeaders['etag'])) {
+        if ($this->cache && $method === 'GET' && isset($respHeaders['etag'])) {
             $this->etags[$url] = ['etag' => $respHeaders['etag'], 'body' => $data];
             if (count($this->etags) > 500) { array_shift($this->etags); }
         }
