@@ -1,6 +1,6 @@
 {
   "name": "gembaticket/sdk",
-  "description": "GembaTicket Catalog API for PHP — events, categories, places and the feed, with ETag caching and cursor iteration.",
+  "description": "GembaTicket Catalog API for PHP — events, categories, places and the feed with ETag caching and cursor iteration; partner direct checkout, statements and webhook verification.",
   "type": "library",
   "license": "MIT",
   "homepage": "https://docs.gembaticket.com/catalog-api",
