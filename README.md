@@ -28,6 +28,7 @@ $all    = $gt->feed();                         // every active event; $gt->feed(
 - **Safety:** `baseUrl` must be `https://` (`http://` only for localhost); `timeout` (seconds, default 15) must be ≥ 1;
   `var_dump($gt)` / `print_r($gt)` show only the key's kind, and the client cannot be serialized.
 - **Paging:** `eachEvent(['cursor' => $saved])` continues from a saved cursor.
+- **Who:** every event has `organizer` = `['id', 'name', 'url']` (the public organizer name and website set for the event, otherwise the company; `url` may be `null`) and `performers` = `[['name' => …, 'type' => 'person' | 'group'], …]` in the organizer's order (empty when not set).
 - **Partners:** for partners whose sales are approved, events where the organizer allows partner sales carry `partnerFeePercent` (the commission in %).
 - **Partners (secret key, server only):** `$gt->createOrder(['eventId' => …, 'ticketTypeId' => …, 'quantity' => 2, 'buyerEmail' => …, 'returnUrl' => 'https://your-site/thanks'])` → `['orderId', 'paymentUrl', …]`; `$gt->order($id)`; `$gt->statements()`.
 - **WordPress:** use the *GembaTicket Events* plugin (shortcode and block) instead.
@@ -50,6 +51,7 @@ Terms: https://gembaticket.com/api-terms · License: MIT
 
 ## Changelog
 
+- **1.3.0** — documents the event fields `performers` and `organizer.url` (Catalog API, 15.12.2026); `VERSION` 1.3.0. No behaviour change.
 - **1.2.0** — audit fixes: `verifyWebhook()` throws on an empty secret and accepts a missing header (`null` → `false`);
   `eachEvent(['cursor' => …])` starts from that cursor instead of repeating the same page; the ETag cache is bounded and
   skips cursor pages and partner data; invalid JSON is a `GembaTicketException` (`invalid_response`); `event()` /
