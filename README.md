@@ -16,6 +16,15 @@ $cities = $gt->cities('BG');
 $all    = $gt->feed();                         // every active event; $gt->feed(new DateTimeImmutable('-1 hour'))
 ```
 
+- **Organizer API (1.5.0):** your own events from your server, with an organizer key (dashboard → Settings → API):
+
+  ```php
+  $org = new \GembaTicket\OrganizerClient(getenv('GT_ORG_KEY'), ['confirmKey' => file_get_contents('gembaticket-confirmation-key.pem')]);
+  $ev = $org->createEvent(['name' => 'Jazz Night', 'eventType' => 1, 'maxSupply' => 300, /* … */]);
+  $org->deployEvent($ev['id']);
+  $org->cancelEvent($ev['id'], ['refundMode' => 'auto']); // signed with the confirmation key
+  ```
+  A test key works only with test events, a live key only with live ones. Guide: https://docs.gembaticket.com/organizer-api
 - **Keys:** create a free public key in the dashboard (*Partner & API keys*). The key's domain list applies to
   browsers; calls from your server carry no Origin, so the key works there too — limited per key and IP (10 000 a day
   per public key from one IP). Test keys return the organizers' **test events** (bought with test payments, never
@@ -53,6 +62,9 @@ Terms: https://gembaticket.com/api-terms · License: MIT
 
 ## Changelog
 
+- **1.5.0** — the **Organizer API**: `GembaTicket\OrganizerClient` manages your own events from your server (create, edit,
+  deploy, tickets, discount codes, partner terms, statistics); dangerous actions (cancel, refunds, date / venue, sale and entry
+  windows) are signed with your Ed25519 confirmation key (`confirmKey`, the PEM from the dashboard; ext-sodium).
 - **1.4.0** — test / live mode (Catalog API 1.4.0, 16.12.2026): every event carries `mode` (`'test'` | `'live'`); a test
   key also returns the organizers' test events, and orders from them are paid with GembaPay test payments (never
   commission). `VERSION` 1.4.0. No behaviour change in the client.
