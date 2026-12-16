@@ -62,6 +62,8 @@ Terms: https://gembaticket.com/api-terms · License: MIT
 
 ## Changelog
 
+- **1.5.1** — security audit 5: the confirmation key seed and keypair are wiped from memory; the Organizer API's confirmation
+  key is now one per mode (test / live).
 - **1.5.0** — the **Organizer API**: `GembaTicket\OrganizerClient` manages your own events from your server (create, edit,
   deploy, tickets, discount codes, partner terms, statistics); dangerous actions (cancel, refunds, date / venue, sale and entry
   windows) are signed with your Ed25519 confirmation key (`confirmKey`, the PEM from the dashboard; ext-sodium).

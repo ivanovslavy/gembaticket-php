@@ -64,6 +64,9 @@ final class OrganizerClient
         return substr($der, 16);
     }
 
+    /** 1.5.1 (audit 5): the seed is wiped from memory when the client goes away. */
+    public function __destruct() { if ($this->seed !== null && function_exists('sodium_memzero')) { sodium_memzero($this->seed); } }
+
     public function __debugInfo(): array { return ['key' => substr($this->key, 0, 12) . '…', 'mode' => $this->mode, 'baseUrl' => $this->baseUrl, 'confirmKey' => $this->seed !== null ? 'set' : null]; }
     public function __serialize(): array { throw new \LogicException('GembaTicket\OrganizerClient cannot be serialized (it holds secret keys)'); }
 
@@ -117,9 +120,11 @@ final class OrganizerClient
         $ts = (string) time();
         $nonce = bin2hex(random_bytes(16));
         $msg = implode("\n", ['GT-CONFIRM-1', strtoupper($method), $path, hash('sha256', $body), $ts, $nonce]);
-        $sk = sodium_crypto_sign_secretkey(sodium_crypto_sign_seed_keypair($this->seed));
+        $kp = sodium_crypto_sign_seed_keypair($this->seed);
+        $sk = sodium_crypto_sign_secretkey($kp);
         $sig = base64_encode(sodium_crypto_sign_detached($msg, $sk));
         sodium_memzero($sk);
+        sodium_memzero($kp); // 1.5.1: the keypair holds the secret key too
         return ['X-GT-Timestamp: ' . $ts, 'X-GT-Nonce: ' . $nonce, 'X-GT-Signature: ' . $sig];
     }
 
@@ -132,7 +137,7 @@ final class OrganizerClient
             CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $this->timeout, CURLOPT_CONNECTTIMEOUT => min(10, $this->timeout), CURLOPT_ENCODING => '',
             CURLOPT_PROTOCOLS => $this->localHttp ? CURLPROTO_HTTP : CURLPROTO_HTTPS, CURLOPT_CUSTOMREQUEST => $method,
         ];
-        if ($posterPath !== null) {
+        if ($posterPath !== null) { // the path of YOUR poster file — never pass user input here
             if (!is_readable($posterPath)) {
                 throw new \InvalidArgumentException('GembaTicket: the poster file cannot be read');
             }
