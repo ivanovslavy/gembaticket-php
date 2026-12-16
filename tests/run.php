@@ -72,7 +72,9 @@ $T = getenv('GT_TEST_KEY'); $L = getenv('GT_LIVE_KEY');
 if ($T && $L) {
     $t = new Client($T, ['lang' => 'bg']);
     $p = $t->events();
-    check('2 test key: 3 sample events in Bulgarian', $p['total'] === 3 && $p['data'][0]['location']['city']['name'] === 'Варна' && $p['data'][0]['test'] === true);
+    $samples = array_values(array_filter($p['data'], fn ($e) => !empty($e['test'])));
+    check('2 test key: 3 sample events in Bulgarian (+ test events, all mode=test)', count($samples) === 3 && $samples[0]['location']['city']['name'] === 'Варна'
+        && !array_filter($p['data'], fn ($e) => ($e['mode'] ?? '') !== 'test'));
     check('3 filter segment=sports', count($t->events(['segment' => 'sports'])['data']) === 1);
     check('4 event() and null for unknown', $t->event('test-0002')['name'] === 'Sample: Derby Match' && $t->event('00000000-0000-0000-0000-000000000000') === null);
     $l = new Client($L, ['lang' => 'es']);

@@ -18,7 +18,9 @@ $all    = $gt->feed();                         // every active event; $gt->feed(
 
 - **Keys:** create a free public key in the dashboard (*Partner & API keys*). The key's domain list applies to
   browsers; calls from your server carry no Origin, so the key works there too — limited per key and IP (10 000 a day
-  per public key from one IP). Test keys return three sample events.
+  per public key from one IP). Test keys return the organizers' **test events** (bought with test payments, never
+  listed nor indexed) and three sample events; live keys return only live events. Every event carries `mode`
+  (`'test'` | `'live'`).
 - **Caching:** unchanged answers are served from memory by `ETag` (a `304`), per client instance; at most 200 answers
   / ~4 MB, cursor pages and partner data are never kept. `'cache' => false` turns it off.
 - **Errors:** always `\GembaTicket\GembaTicketException` with `$status`, `$errorCode` (the API's code, or
@@ -51,6 +53,9 @@ Terms: https://gembaticket.com/api-terms · License: MIT
 
 ## Changelog
 
+- **1.4.0** — test / live mode (Catalog API 1.4.0, 16.12.2026): every event carries `mode` (`'test'` | `'live'`); a test
+  key also returns the organizers' test events, and orders from them are paid with GembaPay test payments (never
+  commission). `VERSION` 1.4.0. No behaviour change in the client.
 - **1.3.0** — documents the event fields `performers` and `organizer.url` (Catalog API, 15.12.2026); `VERSION` 1.3.0. No behaviour change.
 - **1.2.0** — audit fixes: `verifyWebhook()` throws on an empty secret and accepts a missing header (`null` → `false`);
   `eachEvent(['cursor' => …])` starts from that cursor instead of repeating the same page; the ETag cache is bounded and

@@ -13,7 +13,7 @@ namespace GembaTicket;
  */
 final class Client
 {
-    public const VERSION = '1.3.0';
+    public const VERSION = '1.4.0';
     private const KEY_RE = '/^gt_(pub|sec)_(live|test)_[0-9A-Za-z]{32,40}$/D';
     private const CACHE_MAX_ENTRIES = 200;
     private const CACHE_MAX_BYTES = 4_000_000;
